@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام تسجيل حضور الخدمة</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #f4f4f9; padding: 20px; }
+        #reader { width: 300px; margin: 0 auto; border: 2px solid #333; border-radius: 10px; overflow: hidden; }
+        table { width: 100%; margin-top: 20px; border-collapse: collapse; background: white; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background-color: #4CAF50; color: white; }
+        .btn-print { background: #008CBA; color: white; padding: 10px 20px; border: none; cursor: pointer; margin: 10px; }
+    </style>
+</head>
+<body>
+
+    <h2>نظام حضور الخدمة الذكي 📱</h2>
+    
+    <div id="reader"></div>
+    <p id="status">جاهز للمسح...</p>
+
+    <button class="btn-print" onclick="window.print()">طباعة تقرير الشهر</button>
+    <button class="btn-print" style="background:#f44336" onclick="clearData()">مسح البيانات</button>
+
+    <h3>سجل الحضور اليومي</h3>
+    <table id="attendanceTable">
+        <thead>
+            <tr>
+                <th>الرقم</th>
+                <th>اسم الخادم</th>
+                <th>التاريخ</th>
+                <th>الوقت</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            </tbody>
+    </table>
+
+    <script>
+        let attendanceList = JSON.parse(localStorage.getItem('attendance')) || [];
+        updateTable();
+
+        // إعداد قارئ الكود
+        function onScanSuccess(decodedText) {
+            document.getElementById('status').innerText = "تم تسجيل: " + decodedText;
+            document.getElementById('status').style.color = "green";
+
+            const now = new Date();
+            const record = {
+                name: decodedText,
+                date: now.toLocaleDateString('ar-EG'),
+                time: now.toLocaleTimeString('ar-EG')
+            };
+
+            attendanceList.push(record);
+            localStorage.setItem('attendance', JSON.stringify(attendanceList));
+            updateTable();
+            
+            // تنبيه بسيط
+            alert("تم تسجيل حضور " + decodedText);
+        }
+
+        function updateTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = "";
+            attendanceList.forEach((item, index) => {
+                let row = `<tr>
+                    <td>${index + 1}</td>
+                    <td>${item.name}</td>
+                    <td>${item.date}</td>
+                    <td>${item.time}</td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+
+        function clearData() {
+            if(confirm("هل أنت متأكد من مسح كل البيانات؟")) {
+                localStorage.removeItem('attendance');
+                attendanceList = [];
+                updateTable();
+            }
+        }
+
+        let html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+        html5QrcodeScanner.render(onScanSuccess);
+    </script>
+</body>
+</html>
